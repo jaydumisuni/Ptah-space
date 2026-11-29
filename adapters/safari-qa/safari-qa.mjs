@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile, realpath, mkdir } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { performance } from "node:perf_hooks";
+import { setTimeout as sleep } from "node:timers/promises";
 
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const PROFILES = Object.freeze(["iPhone 11","iPhone 11 landscape","iPhone 13","iPhone 13 landscape","iPhone 13 Mini","iPhone 13 Mini landscape"]);
@@ -25,6 +27,25 @@ export function validateRequest(req) {
   if(req.selectors!==undefined&&(!Array.isArray(req.selectors)||req.selectors.length>30||req.selectors.some(s=>!selector(s)))) throw Error("invalid selectors");
   if(req.actions!==undefined&&(!Array.isArray(req.actions)||req.actions.length>30||req.actions.some(a=>!a||!["click","fill","visible","enabled","disabled","text"].includes(a.kind)||!selector(a.selector)||Object.keys(a).some(k=>!["kind","selector","value"].includes(k))||(["fill","text"].includes(a.kind)&&(typeof a.value!=="string"||a.value.length>1000))))) throw Error("invalid actions");
   return req;
+}
+// Locator state checks are samples, not assertions. Retry only read operations.
+export async function verifyState(locator, kind, value, timeoutMs=2500) {
+  const deadline=performance.now()+timeoutMs;
+  do {
+    const remaining=Math.max(1,Math.ceil(deadline-performance.now()));
+    try {
+      let matched=false;
+      if(kind==="visible") matched=await locator.isVisible();
+      else if(kind==="enabled") matched=await locator.isEnabled({timeout:remaining});
+      else if(kind==="disabled") matched=await locator.isDisabled({timeout:remaining});
+      else if(kind==="text") matched=(await locator.textContent({timeout:remaining})??"").includes(value);
+      if(matched) return true;
+    } catch { /* Absent/replaced elements may become available before the deadline. */ }
+    const wait=deadline-performance.now();
+    if(wait<=0) return false;
+    await sleep(Math.min(50,wait));
+  } while(performance.now()<deadline);
+  return false;
 }
 export async function runSafariQA(req, runtime) {
   validateRequest(req);
@@ -63,16 +84,13 @@ export async function runSafariQA(req, runtime) {
         await page.setContent(fixture.toString("utf8"),{waitUntil:"load",timeout:8000});
         const observed=await page.evaluate(()=>({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,dpr:devicePixelRatio,ua:navigator.userAgent,maxTouchPoints:navigator.maxTouchPoints,coarsePointer:matchMedia("(pointer:coarse)").matches}));
         checks.push({kind:"viewport-no-overflow",pass:observed.scrollWidth<=observed.width});
-        for(const selector of req.selectors??[]) checks.push({kind:"visible",selector,pass:await page.locator(selector).first().isVisible()});
+        for(const selector of req.selectors??[]) checks.push({kind:"visible",selector,pass:await verifyState(page.locator(selector).first(),"visible")});
         for(const a of req.actions??[]){
           const loc=page.locator(a.selector).first(); let pass=false;
           try{
             if(a.kind==="click"){await loc.click({timeout:2500});pass=true}
             else if(a.kind==="fill"){await loc.fill(a.value,{timeout:2500});pass=true}
-            else if(a.kind==="visible")pass=await loc.isVisible();
-            else if(a.kind==="enabled")pass=await loc.isEnabled({timeout:2500});
-            else if(a.kind==="disabled")pass=await loc.isDisabled({timeout:2500});
-            else if(a.kind==="text")pass=(await loc.textContent({timeout:2500})??"").includes(a.value);
+            else pass=await verifyState(loc,a.kind,a.value);
           }catch{pass=false}
           checks.push({kind:a.kind,selector:a.selector,pass});
         }

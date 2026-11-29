@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validateRequest,profileOptions} from "./safari-qa.mjs";
+import {validateRequest,profileOptions} from "../safari-qa.mjs";
 const valid={html:"/tmp/fixture.html",output:"/tmp/proof",profiles:["iPhone 11"]};
 const devices={"iPhone 11":{defaultBrowserType:"webkit",hasTouch:true,deviceScaleFactor:2,userAgent:"modern",viewport:{width:414,height:715}}};
 test("explicit local fixture and bounded profile list",()=>assert.equal(validateRequest(valid),valid));

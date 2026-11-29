@@ -4,7 +4,7 @@ A separate, offline, trusted self-contained HTML verification lane. It does not
 replace the production Ptah A11 Chromium provider or confer provider admission.
 
 ## Use
-Run `node browser-provider/qa/safari-qa.mjs request.json runtime.json` using
+Run `node adapters/safari-qa/safari-qa.mjs request.json runtime.json` using
 operator-owned local configuration. Request fields:
 - absolute local HTML path (max 5 MiB) and fresh output directory;
 - profiles: iPhone 11, iPhone 11 landscape, iPhone 13, iPhone 13 landscape,
@@ -36,4 +36,4 @@ the Apple guest. A future native Safari bridge needs its own qualified input,
 delivery, isolation, and evidence contract. WPE reports zero native touch points;
 synthetic gestures are not proof of native multitouch, keyboard, or historic Safari.
 
-Tests: `node --test browser-provider/qa/safari-qa.test.mjs`.
+Tests: `node --test adapters/safari-qa/tests/safari-qa.test.mjs`.

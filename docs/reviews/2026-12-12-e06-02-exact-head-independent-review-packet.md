@@ -2,8 +2,9 @@
 
 **Prepared:** 2026-12-12 UTC on KRATOS through Oracle Live
 **Candidate branch:** `e06-intermittent-local-first`
-**Candidate before packet:** `150a4479e5cb00977ef71a2aac51753ca0940269`
-**Review status before packet:** GitHub PR #111 open draft; zero submitted reviews and zero inline review threads observed. This packet is preparation, not acceptance.
+**Candidate exact head reviewed in this supervisor pass:** `8d8d46da8c2dc34f5c687594b90f119be75fda21`
+**Prior packet anchor (now superseded):** `150a4479e5cb00977ef71a2aac51753ca0940269`
+**Review status:** GitHub PR #111 remains open draft; zero submitted independent reviews and zero inline review threads were reported by the prior packet. This packet is preparation, not acceptance. Rebind/reconfirm this head before any reviewer disposition.
 
 ## Authority and scope
 
